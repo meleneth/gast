@@ -61,6 +61,8 @@ Blocks also accept an explicit editor argument, e.g.
   in the selected scope. A block `source`, `group`, `platforms` (or
   `platform`), `git`, or `path` selects or creates a nested scope.
   Group and platform identities are sets of names, not argument order.
+  `ruby "4.0"` and `ruby file: ".ruby-version"` are mutually exclusive
+  intent forms; declaring one replaces the other.
 - A scope is not an evaluated Bundler dependency group. Root-level
   `group:`/ `platforms:` options are not moved into blocks; nested
   declarations and root declarations are independent. Neither dynamic

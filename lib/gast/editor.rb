@@ -57,7 +57,23 @@ module GAST
     end
 
     def ruby(*values, **options)
-      singleton(:ruby, values, options)
+      # Bundler permits a version argument OR a file option, never both.
+      if options.key?(:file) && !options[:file].nil? && !values.empty?
+        raise ArgumentError, "ruby version and file: are mutually exclusive"
+      end
+
+      if !values.empty?
+        call = select_call(:ruby)
+        update(Arguments.new(document, call).without_option(:file).apply) if call
+        singleton(:ruby, values, options)
+      elsif options[:file]
+        singleton(:ruby, [], options)
+        call = select_call(:ruby)
+        update(Arguments.new(document, call).ensure_positionals([]).apply)
+        self
+      else
+        singleton(:ruby, values, options)
+      end
     end
 
     def gemspec(**options)

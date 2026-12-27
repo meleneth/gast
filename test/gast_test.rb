@@ -208,4 +208,17 @@ C.test("edit_file publishes only a successful changed candidate") do
   end
 end
 
+C.test("ruby literal and file forms reconcile without conflicting declarations") do
+  file = GAST.parse("ruby file: '.ruby-version' # keep\n")
+  literal = file.edit { ruby "4.0.10" }
+  C.equal("ruby \"4.0.10\" # keep\n", literal.to_source)
+  C.equal(literal.to_source, literal.edit { ruby "4.0.10" }.to_source)
+  restored = literal.edit { ruby file: ".ruby-version" }
+  C.equal("ruby file: \".ruby-version\" # keep\n", restored.to_source)
+  C.equal(restored.to_source, restored.edit { ruby file: ".ruby-version" }.to_source)
+  C.raises(ArgumentError) { file.edit { ruby "4.0.10", file: ".ruby-version" } }
+  C.equal('ruby("4.0.10")', GAST.parse('ruby(file: ".ruby-version",)').edit { ruby "4.0.10" }.to_source)
+  C.equal("ruby('4.0.10', engine: \"ruby\") # keep\n", GAST.parse("ruby('4.0.10', file: '.ruby-version', engine: \"ruby\") # keep\n").edit { ruby "4.0.10" }.to_source)
+end
+
 puts "#{C.count} tests, #{C.assertions} assertions"

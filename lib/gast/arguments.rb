@@ -61,6 +61,42 @@ module GAST
       self
     end
 
+    def without_option(key)
+      hash = @call.keyword_hash
+      return self unless hash
+
+      pairs = hash.elements
+      unless pairs.all? { |pair| pair.is_a?(Prism::AssocNode) && Literal.read(pair.key).is_a?(Symbol) }
+        raise Unsupported, "dynamic or non-keyword options"
+      end
+      matches = pairs.each_index.select { |index| Literal.read(pairs[index].key) == key }
+      raise Ambiguous, "duplicate option #{key}" if matches.length > 1
+      return self if matches.empty?
+
+      index = matches.first
+      pair = pairs.fetch(index)
+      if Literal.read(pair.value).equal?(Literal::DYNAMIC) || Syntax.heredoc?(pair)
+        raise Unsupported, "cannot remove a dynamic option"
+      end
+      if pairs.length == 1
+        start = @call.positional.last&.location&.end_offset ||
+          @call.syntax.opening_loc&.end_offset || @call.syntax.message_loc.end_offset
+        finish = hash.location.end_offset
+        if @call.positional.empty? && (closing = @call.syntax.closing_loc)
+          # With no surviving arguments, a parenthesized trailing comma must go too.
+          finish = closing.start_offset
+        end
+      elsif index < pairs.length - 1
+        start = pair.location.start_offset
+        finish = pairs[index + 1].location.start_offset
+      else
+        start = pairs[index - 1].location.end_offset
+        finish = pair.location.end_offset
+      end
+      change(start, finish, "")
+      self
+    end
+
     def apply
       @document.rewrite(@changes)
     end
