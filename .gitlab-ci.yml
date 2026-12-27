@@ -1,0 +1,7 @@
+image: ruby:latest
+
+test:
+  script:
+    - bundle install
+    - bundle exec rake
+    - gem build gast.gemspec
