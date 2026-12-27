@@ -21,6 +21,14 @@ module GAST
     parse(File.binread(path))
   end
 
+  # Apply intent to an existing file, writing only when the bytes change.
+  def self.edit_file(path, &block)
+    original = parse_file(path)
+    edited = original.edit(&block)
+    edited.write(path) unless edited.to_source == original.to_source
+    edited
+  end
+
   def self.build(&block)
     parse("").edit(&block)
   end

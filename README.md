@@ -42,6 +42,9 @@ GAST.build do
 end.write("Gemfile")
 ```
 
+Use `GAST.edit_file("Gemfile") { gem "rack" }` to apply intent directly to a
+file. Writes occur only after successful parsing and only when bytes change.
+
 Blocks also accept an explicit editor argument, e.g.
 `document.edit { |f| f.gem "rack" }`.
 
@@ -101,7 +104,7 @@ resolution are performed.
 
 ## Development
 
-Ruby 3.2+, Bundler, and Prism 1.x.
+Ruby 3.2+, Bundler, and Prism 1.7–2.x.
 
 ```sh
 bundle install

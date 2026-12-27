@@ -194,4 +194,18 @@ C.test("heredoc and dynamic requirements cannot be silently deleted or replaced"
   C.raises(GAST::Unsupported) { GAST.parse("gem 'rack', VERSION\n").edit { gem "rack", requirements: [] } }
 end
 
+C.test("edit_file publishes only a successful changed candidate") do
+  path = File.join(Dir.pwd, "gast-contract-tmp.Gemfile")
+  begin
+    File.binwrite(path, "gem 'rack', '2'\n")
+    edited = GAST.edit_file(path) { gem "rack", "3" }
+    C.equal("gem 'rack', '3'\n".b, File.binread(path))
+    C.equal(edited.to_source, GAST.edit_file(path) { gem "rack", "3" }.to_source)
+    C.raises(GAST::Unsupported) { GAST.edit_file(path) { gem "rack", "4"; gem "other", require: Object.new } }
+    C.equal(edited.to_source, File.binread(path))
+  ensure
+    File.delete(path) if File.exist?(path)
+  end
+end
+
 puts "#{C.count} tests, #{C.assertions} assertions"
